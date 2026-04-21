@@ -1,0 +1,311 @@
+ {% extends "seller/base.html" %}
+
+{% block title %}Manage Orders{% endblock %}
+{% block header_title %}Orders & Fulfillment{% endblock %}
+
+{% block content %}
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="bg-brand-orange p-6 rounded-[2rem] border border-brand-orange/70 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white text-brand-blue rounded-2xl flex items-center justify-center">
+                <span class="material-icons-outlined">shopping_bag</span>
+            </div>
+            <div>
+                <p class="text-[10px] font-black text-white/80 uppercase tracking-widest">Active Orders</p>
+                <h3 class="text-2xl font-black text-white">{{ active_orders }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="bg-brand-blue p-6 rounded-[2rem] border border-brand-blue/70 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white text-brand-orange rounded-2xl flex items-center justify-center">
+                <span class="material-icons-outlined">assignment_return</span>
+            </div>
+            <div>
+                <p class="text-[10px] font-black text-white/80 uppercase tracking-widest">Returns Pending</p>
+                <h3 class="text-2xl font-black text-white">{{ returns_pending }}</h3>
+            </div>
+        </div>
+    </div>
+    <div class="bg-brand-orange p-6 rounded-[2rem] border border-brand-orange/70 shadow-sm">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 bg-white text-brand-blue rounded-2xl flex items-center justify-center">
+                <span class="material-icons-outlined">payments</span>
+            </div>
+            <div>
+                <p class="text-[10px] font-black text-white/80 uppercase tracking-widest">Total Revenue</p>
+                <h3 class="text-2xl font-black text-white">INR {{ total_revenue }}</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
+    <div class="flex flex-1 items-center gap-4">
+        <form method="GET" class="relative flex-1 max-w-md">
+            <span class="material-icons-outlined absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 text-xl">search</span>
+            <input type="text" name="q" placeholder="Order # or customer name..." 
+                   value="{{ request.GET.q|default:'' }}"
+                   class="w-full pl-12 pr-4 py-4 bg-white border border-slate-200 rounded-[1.5rem] outline-none focus:ring-4 focus:ring-brand-blue/10 focus:border-brand-blue transition-all font-medium text-sm">
+        </form>
+        
+        <form method="GET" id="filterForm" class="flex gap-2 overflow-x-auto pb-2 no-scrollbar">
+            <button type="submit" name="status" value="active" 
+                    class="px-6 py-3 {% if request.GET.status == 'active' %}bg-brand-blue text-white shadow-lg shadow-blue-100{% else %}bg-white text-slate-600 border border-slate-200{% endif %} rounded-full text-xs font-bold whitespace-nowrap transition-all">
+                Active
+            </button>
+            <button type="submit" name="status" value="returns" 
+                    class="px-6 py-3 {% if request.GET.status == 'returns' %}bg-brand-orange text-white shadow-lg shadow-orange-100{% else %}bg-white text-slate-600 border border-slate-200{% endif %} rounded-full text-xs font-bold whitespace-nowrap transition-all">
+                Return Requested
+            </button>
+            <button type="submit" name="status" value="cancelled" 
+                    class="px-6 py-3 {% if request.GET.status == 'cancelled' %}bg-red-500 text-white shadow-lg shadow-red-100{% else %}bg-white text-slate-600 border border-slate-200{% endif %} rounded-full text-xs font-bold whitespace-nowrap transition-all">
+                Cancelled
+            </button>
+        </form>
+    </div>
+</div>
+
+<div class="bg-white rounded-[2.5rem] shadow-sm border border-slate-100 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse">
+            <thead class="bg-slate-50/50 text-[10px] uppercase font-black text-slate-400 tracking-[0.15em]">
+                <tr>
+                    <th class="px-8 py-6">Order Info</th>
+                    <th class="px-8 py-6">Customer</th>
+                    <th class="px-8 py-6">Product Item</th>
+                    <th class="px-8 py-6">Qty</th>
+                    <th class="px-8 py-6">Price</th>
+                    <th class="px-8 py-6">Status</th>
+                    <th class="px-8 py-6 text-center">Action</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-50">
+                {% for item in order_items %}
+                <tr class="hover:bg-slate-50/50 transition-all">
+                    <td class="px-8 py-5">
+                        <span class="text-sm font-black text-slate-800">#{{ item.order.order_number }}</span>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase mt-1">{{ item.order.ordered_at|date:"d M, Y" }}</p>
+                    </td>
+                    <td class="px-8 py-5">
+                        <p class="font-bold text-slate-700 text-sm">{{ item.order.user.username }}</p>
+                    </td>
+                    <td class="px-8 py-5">
+                        <div class="flex items-center gap-3">
+                            <div class="w-10 h-10 bg-slate-100 rounded-lg overflow-hidden flex-shrink-0">
+                                {% if item.variant.primary_image %}
+                                <img src="{{ item.variant.primary_image.image.url }}" class="w-full h-full object-cover">
+                                {% else %}
+                                <img src="/static/images/no-product.png" class="w-full h-full object-cover">
+                                {% endif %}
+                            </div>
+                            <span class="text-sm font-bold text-slate-700">{{ item.variant.product.name }}</span>
+                        </div>
+                    </td>
+                    <td class="px-8 py-5 text-sm font-black text-slate-600">x{{ item.quantity }}</td>
+                    <td class="px-8 py-5 text-sm font-black text-brand-blue">${{ item.price_at_purchase }}</td>
+                    <td class="px-8 py-5">
+                        {% if item.item_status == "PLACED" %}
+                        <span class="px-3 py-1 bg-yellow-50 text-yellow-600 rounded-lg text-[10px] font-black uppercase">Placed</span>
+                        {% elif item.item_status == "PROCESSING" %}
+                        <span class="px-3 py-1 bg-blue-50 text-brand-blue rounded-lg text-[10px] font-black uppercase">Processing</span>
+                        {% elif item.item_status == "SHIPPED" %}
+                        <span class="px-3 py-1 bg-emerald-50 text-emerald-600 rounded-lg text-[10px] font-black uppercase">Shipped</span>
+                        {% elif item.item_status == "OUT_FOR_DELIVERY" %}
+                        <span class="px-3 py-1 bg-indigo-50 text-indigo-600 rounded-lg text-[10px] font-black uppercase">Out for Delivery</span>
+                        {% elif item.item_status == "DELIVERED" %}
+                        <span class="px-3 py-1 bg-emerald-100 text-emerald-700 rounded-lg text-[10px] font-black uppercase">Delivered</span>
+                        {% elif item.item_status == "CANCELLED" %}
+                        <span class="px-3 py-1 bg-red-50 text-red-500 rounded-lg text-[10px] font-black uppercase">Cancelled</span>
+                        {% elif item.item_status == "RETURN_REQUESTED" %}
+                        <span class="px-3 py-1 bg-orange-50 text-orange-600 rounded-lg text-[10px] font-black uppercase">Return Requested</span>
+                        {% else %}
+                        <span class="px-3 py-1 bg-slate-100 text-slate-600 rounded-lg text-[10px] font-black uppercase">{{ item.display_status }}</span>
+                        {% endif %}
+                    </td>
+
+<td class="px-8 py-5 text-center">
+<button 
+onclick="openOrderDetails('{{ item.order.order_number }}','{{ item.order.user.username }}','{{ item.item_status|lower }}')"
+class="w-10 h-10 bg-slate-50 text-slate-400 hover:bg-brand-blue hover:text-white rounded-xl transition-all">
+<span class="material-icons-outlined text-xl">visibility</span>
+</button>
+</td>
+                       
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="px-8 py-20 text-center">
+                        <div class="max-w-xs mx-auto">
+                            <div class="w-16 h-16 bg-slate-50 text-slate-300 rounded-2xl flex items-center justify-center mx-auto mb-4">
+                                <span class="material-icons-outlined text-3xl">inbox</span>
+                            </div>
+                            <h3 class="text-lg font-bold text-slate-800">No orders found</h3>
+                            <p class="text-sm text-slate-400 mt-1">Try adjusting your filters or search terms.</p>
+                        </div>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<div id="orderModal" class="fixed inset-0 z-[80] hidden flex items-center justify-center p-4">
+    <div onclick="closeOrderDetails()" class="absolute inset-0 bg-slate-900/40 backdrop-blur-sm"></div>
+    <div class="relative bg-white w-full max-w-2xl rounded-[2.5rem] shadow-2xl p-10 animate-in zoom-in duration-300">
+        <div class="flex justify-between items-start mb-8">
+            <div>
+                <h3 class="text-2xl font-black text-slate-800" id="modalOrderTitle">Order Details</h3>
+                <p class="text-sm text-slate-500 font-medium">Customer and Shipping Information</p>
+            </div>
+            <button onclick="closeOrderDetails()" 
+            class="w-10 h-10 bg-slate-50 rounded-full flex items-center justify-center text-slate-400 hover:text-red-500 transition-colors">
+                <span class="material-icons">close</span>
+            </button>
+        </div>
+        
+        <div class="grid grid-cols-2 gap-8 mb-10">
+            <div class="bg-slate-50 p-6 rounded-2xl">
+                <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Shipping Address</p>
+                <p class="text-sm font-bold text-slate-700 leading-relaxed" id="modalShipping">
+                    123 Marketplace Ave<br>Tech City, TC 54321
+                </p>
+            </div>
+          <div class="bg-slate-50 p-6 rounded-2xl">
+            <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Order Status</p>
+            <select id="orderStatusSelect"
+            class="w-full bg-white border border-slate-200 rounded-xl py-2 px-3 text-sm font-bold text-slate-700 focus:ring-2 focus:ring-brand-blue/20 outline-none">
+            <option value="processing">Processing</option>
+            <option value="shipped">Shipped</option>
+            <option value="delivered">Delivered</option>
+            <option value="cancelled">Cancelled</option>
+        </select>
+    </div>
+        </div>
+ 
+        <div class="flex gap-3">
+            <button onclick="closeOrderDetails()" class="flex-1 py-4 bg-slate-100 text-slate-600 rounded-2xl font-bold text-sm hover:bg-slate-200 transition-all">Close Window</button>
+            <button 
+            onclick="saveChanges()"
+            class="flex-1 py-4 bg-brand-blue text-white rounded-2xl font-bold text-sm shadow-lg shadow-blue-100 hover:bg-blue-600 transition-all">
+            Save Changes
+        </button>
+    </div>
+</div>
+<script>
+
+let currentOrderId = null;
+
+
+function openOrderDetails(orderId, customerName, status) {
+
+    currentOrderId = orderId;
+
+  
+    const title = document.getElementById("modalOrderTitle");
+    if(title){
+        title.innerText = "Order #" + orderId;
+    }
+
+  
+    const statusSelect = document.getElementById("orderStatusSelect");
+    if(statusSelect){
+        statusSelect.value = status;
+    }
+
+   
+    const modal = document.getElementById("orderModal");
+    if(modal){
+        modal.classList.remove("hidden");
+    }
+
+    document.body.style.overflow = "hidden";
+}
+
+
+
+function closeOrderDetails() {
+
+    const modal = document.getElementById("orderModal");
+    if(modal){
+        modal.classList.add("hidden");
+    }
+
+    document.body.style.overflow = "auto";
+}
+
+
+function saveChanges(){
+    if (!currentOrderId) {
+        alert("Invalid order selected. Please open order details again.");
+        return;
+    }
+
+    const statusSelect = document.getElementById("orderStatusSelect");
+    const status = statusSelect.value;
+
+    function getCookie(name) {
+        let cookieValue = null;
+        if (document.cookie && document.cookie !== '') {
+            const cookies = document.cookie.split(';');
+            for (let i = 0; i < cookies.length; i++) {
+                const cookie = cookies[i].trim();
+                if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                    cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                    break;
+                }
+            }
+        }
+        return cookieValue;
+    }
+
+    fetch("/update-order-status/" + currentOrderId + "/", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json",
+            "X-CSRFToken": getCookie("csrftoken")
+        },
+        body: JSON.stringify({
+            status: status
+        })
+    })
+    .then(response => {
+        if (!response.ok) {
+            return response.text().then(body => {
+                throw new Error(`HTTP ${response.status}: ${body}`);
+            });
+        }
+
+        const contentType = response.headers.get("Content-Type") || "";
+        if (!contentType.includes("application/json")) {
+            return response.text().then(body => {
+                throw new Error("Expected JSON response, got: " + body);
+            });
+        }
+
+        return response.json();
+    })
+    .then(data => {
+        if (data.success) {
+            location.reload();
+        } else {
+            const msg = data.error || "Failed to update order";
+            alert(msg);
+        }
+    })
+    .catch(error => {
+        console.error("Error:", error);
+        alert("Something went wrong: " + error.message);
+    });
+}
+
+</script>
+
+{% endblock %}
+
+
+
+
+
+

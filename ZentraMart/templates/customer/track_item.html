@@ -1,0 +1,193 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+<div class="bg-[#f8fafc] min-h-screen py-12 font-sans text-slate-900">
+    <div class="container mx-auto px-4 max-w-3xl">
+
+        <div class="bg-white rounded-xl shadow-[0_1px_3px_rgba(0,0,0,0.02),0_1px_2px_rgba(0,0,0,0.04)] border border-slate-200/60 p-6 mb-8 flex flex-wrap justify-between items-center gap-6">
+            <div>
+                <h1 class="text-xl font-black text-slate-900 uppercase tracking-tight">Track Order #{{ order.order_number }}</h1>
+                <p class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-1.5 flex items-center gap-2">
+                    <span class="w-1.5 h-1.5 rounded-full bg-slate-300"></span>
+                    Placed on {{ order.ordered_at|date:"D, d M Y" }}
+                </p>
+            </div>
+            <div class="flex items-center gap-3">
+                <a href="{% url 'order_details' order.id %}" class="text-[10px] font-black uppercase border border-slate-200 px-5 py-3 rounded-lg hover:bg-slate-50 transition-all text-slate-600 tracking-wider">
+                    Order Details
+                </a>
+                <button class="bg-slate-900 text-white text-[10px] font-black uppercase px-5 py-3 rounded-lg shadow-sm hover:bg-slate-800 transition-all tracking-wider">
+                    Help?
+                </button>
+            </div>
+        </div>
+
+        <div class="space-y-8">
+            {% for item in order.items.all %}
+            <div class="bg-white rounded-2xl shadow-[0_1px_3px_rgba(0,0,0,0.02)] border border-slate-200/60 overflow-hidden">
+                
+                <div class="p-6 border-b border-slate-100 flex flex-col md:flex-row gap-6 items-start">
+                    <div class="w-24 h-24 flex-shrink-0 bg-slate-50 border border-slate-100 p-2 rounded-xl">
+                        <img src="{{ item.variant.images.first.image.url }}" class="w-full h-full object-contain mix-blend-multiply" alt="{{ item.variant.product.name }}">
+                    </div>
+                    <div class="flex-grow pt-1">
+                        <h3 class="text-base font-black text-slate-900 leading-tight">{{ item.variant.product.name }}</h3>
+                        <p class="text-[10px] text-slate-400 font-bold uppercase mt-2 tracking-wide">
+                            Seller: <span class="text-slate-600">{{ item.seller.business_name }}</span> 
+                            <span class="mx-2 text-slate-200">|</span> 
+                            Qty: <span class="text-slate-600">{{ item.quantity }}</span>
+                        </p>
+                        
+                        <div class="mt-4">
+                            {% if item.item_status == 'DELIVERED' %}
+                                <div class="inline-flex items-center gap-2 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-100">
+                                    <span class="material-icons text-emerald-600 text-[14px]">verified</span>
+                                    <span class="text-[10px] font-black text-emerald-700 uppercase tracking-tight">Delivered on {{ item.updated_at|date:"d M" }}</span>
+                                </div>
+                            {% elif item.item_status == 'RETURN_REQUESTED' %}
+                                 <div class="inline-flex items-center gap-2 bg-amber-50 px-3 py-1.5 rounded-full border border-amber-100">
+                                    <span class="material-icons text-amber-600 text-[14px]">history_toggle_off</span>
+                                    <span class="text-[10px] font-black text-amber-700 uppercase tracking-tight">Return Requested</span>
+                                </div>
+                            {% elif item.item_status == 'RETURNED' %}
+                                <div class="inline-flex items-center gap-2 bg-blue-50 px-3 py-1.5 rounded-full border border-blue-100">
+                                    <span class="material-icons text-blue-600 text-[14px]">assignment_return</span>
+                                    <span class="text-[10px] font-black text-blue-700 uppercase tracking-tight">Item Returned</span>
+                                </div>
+                            {% elif item.item_status == 'CANCELLED' %}
+                                <div class="inline-flex items-center gap-2 bg-red-50 px-3 py-1.5 rounded-full border border-red-100">
+                                    <span class="material-icons text-red-600 text-[14px]">cancel</span>
+                                    <span class="text-[10px] font-black text-red-700 uppercase tracking-tight">Cancelled</span>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-8 md:p-12 bg-white">
+                    {% if item.item_status == 'CANCELLED' %}
+                        <div class="bg-slate-50 border border-slate-100 p-8 rounded-2xl text-center">
+                            <div class="w-12 h-12 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <span class="material-icons text-red-600">block</span>
+                            </div>
+                            <h4 class="text-sm font-black text-slate-900 uppercase tracking-wide">This item was cancelled</h4>
+                            <p class="text-xs text-slate-500 mt-2 max-w-xs mx-auto">A refund has been initiated to your original payment method and should reflect in 3-5 days.</p>
+                        </div>
+
+                    {% elif item.item_status == 'RETURN_REQUESTED' or item.item_status == 'RETURNED' %}
+                        {% if item.item_status == 'RETURN_REQUESTED' %}
+                            <div class="mb-10 p-4 bg-amber-50/50 border border-amber-100 rounded-xl flex items-center gap-3">
+                                <span class="material-icons text-amber-500 text-sm">info</span>
+                                <p class="text-[11px] font-bold text-amber-800 uppercase tracking-tight">Return processing initiated</p>
+                            </div>
+                        {% else %}
+                            <div class="mb-10 p-4 bg-emerald-50/50 border border-emerald-100 rounded-xl flex items-center gap-3">
+                                <span class="material-icons text-emerald-500 text-sm">check_circle</span>
+                                <p class="text-[11px] font-bold text-emerald-800 uppercase tracking-tight">Refund processed successfully</p>
+                            </div>
+                        {% endif %}
+
+                        <div class="relative pl-8 border-l-2 border-slate-100 space-y-12 ml-4">
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white {% if item.item_status == 'RETURNED' %}bg-emerald-500{% else %}bg-blue-600 animate-pulse{% endif %} shadow-sm"></div>
+                                <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Return Requested</div>
+                                <div class="text-slate-500 text-xs mt-1">We've received your request to return the item.</div>
+                            </div>
+
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white {% if item.item_status == 'RETURNED' %}bg-emerald-500{% else %}bg-slate-200{% endif %} shadow-sm"></div>
+                                <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Pickup Scheduled</div>
+                                <div class="text-slate-500 text-xs mt-1">A courier agent will arrive to pick up the item.</div>
+                            </div>
+
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white {% if item.item_status == 'RETURNED' %}bg-emerald-500{% else %}bg-slate-200{% endif %} shadow-sm"></div>
+                                <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Refund Processed</div>
+                                <div class="text-slate-500 text-xs mt-1">Final refund confirmation sent to your email.</div>
+                            </div>
+                        </div>
+
+                    {% else %}
+                        <div class="relative pl-8 border-l-2 border-slate-100 space-y-12 ml-4">
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white bg-emerald-500 shadow-sm"></div>
+                                <div class="flex items-center justify-between">
+                                    <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Order Placed</div>
+                                    <time class="font-bold text-[10px] text-slate-400">{{ order.ordered_at|date:"d M, H:i" }}</time>
+                                </div>
+                                <div class="text-slate-500 text-xs mt-1">Your order is being prepared for shipment.</div>
+                            </div>
+
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white 
+                                    {% if item.item_status == 'SHIPPED' or item.item_status == 'OUT_FOR_DELIVERY' or item.item_status == 'DELIVERED' %}bg-emerald-500{% elif item.item_status == 'PROCESSING' or item.item_status == 'CONFIRMED' %}bg-blue-600 animate-pulse{% else %}bg-slate-200{% endif %} shadow-sm"></div>
+                                <div class="flex items-center justify-between">
+                                    <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Shipped</div>
+                                    {% if item.item_status == 'SHIPPED' or item.item_status == 'OUT_FOR_DELIVERY' or item.item_status == 'DELIVERED' %}
+                                        <time class="font-bold text-[10px] text-slate-400">{{ item.updated_at|date:"d M" }}</time>
+                                    {% endif %}
+                                </div>
+                                <div class="text-slate-500 text-xs mt-1">Item has been picked up by our courier partner.</div>
+                            </div>
+
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white 
+                                    {% if item.item_status == 'DELIVERED' %}bg-emerald-500{% elif item.item_status == 'OUT_FOR_DELIVERY' %}bg-blue-600 animate-pulse{% else %}bg-slate-200{% endif %} shadow-sm"></div>
+                                <div class="flex items-center justify-between">
+                                    <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Out for Delivery</div>
+                                </div>
+                                <div class="text-slate-500 text-xs mt-1">Our agent is on the way to your doorstep.</div>
+                            </div>
+
+                            <div class="relative">
+                                <div class="absolute -left-[41px] flex items-center justify-center w-5 h-5 rounded-full border-4 border-white 
+                                    {% if item.item_status == 'DELIVERED' %}bg-emerald-500{% else %}bg-slate-200{% endif %} shadow-sm"></div>
+                                <div class="flex items-center justify-between">
+                                    <div class="font-black text-slate-900 text-[11px] uppercase tracking-wider">Delivered</div>
+                                </div>
+                                <div class="text-slate-500 text-xs mt-1">Package successfully handed over.</div>
+                            </div>
+                        </div>
+                    {% endif %}
+                </div>
+
+                {% if item.item_status != 'DELIVERED' and item.item_status != 'CANCELLED' and item.item_status != 'RETURNED' %}
+                <div class="px-6 py-4 bg-slate-50/80 border-t border-slate-100 flex justify-between items-center">
+                    <div class="flex items-center gap-2.5">
+                        <span class="material-icons text-[18px] text-blue-600">local_shipping</span>
+                        <p class="text-[10px] font-bold text-slate-500 uppercase tracking-tight">
+                            {% if item.item_status == 'OUT_FOR_DELIVERY' %}
+                                Arriving <span class="text-blue-600 font-black">Today</span>
+                            {% elif item.item_status == 'RETURN_REQUESTED' %}
+                                Pickup by: <span class="text-slate-900">Next 48 Hours</span>
+                            {% else %}
+                                Estimated: <span class="text-slate-900">{{ order.estimated_delivery|date:"l, jS F"|default:"3-5 Days" }}</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    <button class="text-blue-600 text-[10px] font-black uppercase hover:underline tracking-widest">
+                        {% if item.item_status == 'RETURN_REQUESTED' %}Return Details{% else %}Track Package{% endif %}
+                    </button>
+                </div>
+                {% endif %}
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="mt-12 text-center pb-12">
+            <p class="text-xs text-slate-400 font-medium">Need help with this order? <a href="#" class="text-slate-900 font-bold hover:underline underline-offset-4">Contact Support</a></p>
+        </div>
+
+    </div>
+</div>
+
+<style>
+    @keyframes pulse-soft {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.2); opacity: 0.8; }
+    }
+    .animate-pulse {
+        animation: pulse-soft 2s infinite ease-in-out;
+    }
+</style>
+{% endblock %}

@@ -1,0 +1,265 @@
+{% extends "seller/base.html" %}
+
+{% block title %}Preview: {{ product.name }} | BuyNext Seller{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto pb-20 px-4 sm:px-6 lg:px-8 pt-8">
+
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 border-b border-slate-100 pb-8">
+        <div class="space-y-1">
+            <div class="flex items-center gap-2 text-[10px] font-black text-slate-400 uppercase tracking-[0.2em]">
+                <span class="material-icons-outlined text-xs">visibility</span>
+                Seller Preview Mode / {{ product.subcategory.name }}
+            </div>
+            <h1 class="text-3xl font-extrabold text-slate-900 tracking-tight">{{ product.name }}</h1>
+            <p class="text-slate-500 text-sm italic">Reviewing variant mapping and inventory status</p>
+        </div>
+
+        <div class="flex gap-3">
+            <a href="{% url 'seller_product' %}"
+                class="flex items-center gap-2 px-6 py-3 rounded-xl bg-white border border-slate-200 text-slate-600 text-sm font-bold hover:bg-slate-50 transition-all">
+                <span class="material-icons-outlined text-sm">arrow_back</span> Back
+            </a>
+            <a href="{% url 'edit_product' product.id %}"
+                class="flex items-center gap-2 px-6 py-3 rounded-xl bg-brand-blue text-white text-sm font-bold shadow-lg shadow-blue-100 hover:scale-[1.02] transition-all">
+                <span class="material-icons-outlined text-sm">edit</span> Edit Product
+            </a>
+        </div>
+    </div>
+
+    <div class="grid lg:grid-cols-12 gap-12">
+
+        <div class="lg:col-span-5 space-y-6">
+            <div class="sticky top-8 space-y-6">
+                <div class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-4 relative overflow-hidden">
+                    <div
+                        class="aspect-square w-full rounded-[2rem] bg-slate-50 overflow-hidden flex items-center justify-center border border-slate-50">
+                        <img id="main-preview-img"
+                            src="{% if primary_variant.images.all %}{{ primary_variant.images.all.0.image.url }}{% elif gallery_images %}{{ gallery_images.0.url }}{% else %}https://via.placeholder.com/600{% endif %}"
+                            alt="Product preview image"
+                            class="w-full h-full object-contain p-8 transition-opacity duration-300">
+                    </div>
+
+                    <div id="thumb-strip" class="flex gap-4 overflow-x-auto p-4 mt-2 no-scrollbar">
+                        {% for img in gallery_images %}
+                        <button type="button"
+                            class="bn-thumb shrink-0 w-20 h-20 rounded-2xl border-2 overflow-hidden transition-all 
+                                       {% if img.variant_id == primary_variant.id|stringformat:'s' %} block border-brand-blue ring-4 ring-brand-blue/10 {% else %} hidden border-transparent {% endif %}"
+                            data-variant="{{ img.variant_id }}" data-img-url="{{ img.url }}">
+                            <img src="{{ img.url }}" alt="Product variant thumbnail" class="w-full h-full object-cover">
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <div class="bg-white rounded-[2rem] border border-slate-100 p-8">
+                    <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-6">Configuration Specs
+                    </h3>
+                    <div id="attribute-container" class="space-y-3">
+                        {% for attr in primary_variant.variant_attributes.all %}
+                        <div class="flex justify-between items-center py-2 border-b border-slate-50">
+                            <span class="text-xs font-medium text-slate-400">{{ attr.option.attribute.name }}</span>
+                            <span class="text-xs font-black text-slate-800">{{ attr.option.value }}</span>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lg:col-span-7 space-y-8">
+
+            <div
+                class="bg-white rounded-[2.5rem] border border-slate-100 shadow-sm p-8 bg-gradient-to-br from-white to-slate-50/50">
+                <div class="flex justify-between items-start mb-10">
+                    <div class="space-y-1">
+                        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Active Variant
+                            Metrics</p>
+                        <div class="flex items-baseline gap-4">
+                            <span id="display-price" class="text-5xl font-black text-slate-900">
+                                Rs. {{ primary_variant.selling_price }}</span>
+                            <span id="display-mrp" class="text-xl text-slate-400 line-through font-medium">
+                                Rs. {{ primary_variant.mrp }}</span>
+                        </div>
+                    </div>
+                    <span id="stock-badge"
+                        class="{% if primary_variant.stock_quantity > 0 %}bg-emerald-50 text-emerald-600{% else %}bg-rose-50 text-rose-600{% endif %} px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest">
+                        {% if primary_variant.stock_quantity > 0 %}In Stock{% else %}Out of Stock{% endif %}
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    <div class="flex justify-between items-end">
+                        <label class="text-[10px] font-black text-slate-900 uppercase tracking-widest">Select Variant to
+                            Inspect</label>
+                        <span class="text-[10px] font-mono font-bold text-brand-blue" id="display-sku">
+                            SKU: {{ primary_variant.sku_code }}</span>
+                    </div>
+                    <div id="variant-container" class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        {% for v in variants %}
+                        <button type="button"
+                            class="variant-btn p-4 rounded-2xl border-2 text-left transition-all group
+    {% if v.id == primary_variant.id %} border-brand-blue bg-blue-50/50 {% else %} border-slate-100 hover:border-slate-200 {% endif %}"
+                            data-variant-id="{{ v.id }}" data-price="Rs. {{ v.selling_price }}"
+                            data-mrp="Rs. {{ v.mrp }}" data-sku="SKU: {{ v.sku_code }}"
+                            data-stock="{{ v.stock_quantity }}" data-stock-quantity="{{ v.stock_quantity }}"
+                            data-img="{% with img=v.images.all|first %}{% if img %}{{ img.image.url }}{% else %}https://via.placeholder.com/600{% endif %}{% endwith %}"
+                            data-attributes='[
+                            {% for attr in v.variant_attributes.all %}
+                            {
+                            "n": "{{ attr.option.attribute.name|escapejs }}",
+                            "v": "{{ attr.option.value|escapejs }}"
+                            }{% if not forloop.last %},{% endif %}
+                            {% endfor %}
+                            ]'>
+
+                            <p class="text-[11px] font-black truncate
+        {% if v.id == primary_variant.id %} text-brand-blue {% else %} text-slate-700 {% endif %}">
+                                {{ v.sku_code }}
+                            </p>
+
+                            <p class="text-[10px] text-slate-400 mt-1">
+                                Qty: {{ v.stock_quantity }}
+                            </p>
+                        </button>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div class="bg-white rounded-[2rem] border border-slate-100 p-8">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Stock Availability
+                    </p>
+                    <p id="display-qty" class="text-3xl font-black text-slate-800">{{ primary_variant.stock_quantity }}
+                        Units</p>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mt-1">Total Warehouse Count</p>
+                </div>
+                <div class="bg-white rounded-[2rem] border border-slate-100 p-8">
+                    <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-2">Platform Status</p>
+                    <p class="text-3xl font-black text-emerald-500">Active</p>
+                    <p class="text-[10px] font-bold text-slate-400 uppercase mt-1">Visible to Customers</p>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-[2rem] border border-slate-100 p-8">
+                <h3 class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Description Text</h3>
+                <div class="prose prose-sm text-slate-500 max-w-none">
+                    {{ product.description|linebreaks }}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+    console.log("JS LOADED");
+document.addEventListener('DOMContentLoaded', () => {
+
+    const mainImg = document.getElementById('main-preview-img');
+    const priceTxt = document.getElementById('display-price');
+    const mrpTxt = document.getElementById('display-mrp');
+    const skuTxt = document.getElementById('display-sku');
+    const qtyTxt = document.getElementById('display-qty');
+    const stockBadge = document.getElementById('stock-badge');
+    const attrContainer = document.getElementById('attribute-container');
+
+    const variantContainer = document.getElementById('variant-container'); // parent
+    const thumbs = document.querySelectorAll('.bn-thumb');
+
+    // ✅ EVENT DELEGATION (BEST PRACTICE)
+    variantContainer.addEventListener('click', (e) => {
+
+        const btn = e.target.closest('.variant-btn');
+        if (!btn) return;
+
+        const data = btn.dataset;
+
+        console.log("CLICKED:", data); // debug
+
+        // ✅ TEXT UPDATES
+        priceTxt.textContent = data.price;
+        mrpTxt.textContent = data.mrp;
+        skuTxt.textContent = data.sku;
+        qtyTxt.textContent = data.stock + ' Units';
+
+        // ✅ STOCK BADGE
+        const stockQty = parseInt(data.stock || 0);
+        if (stockQty > 0) {
+            stockBadge.textContent = 'In Stock';
+            stockBadge.className = 'bg-emerald-50 text-emerald-600 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest';
+        } else {
+            stockBadge.textContent = 'Out of Stock';
+            stockBadge.className = 'bg-rose-50 text-rose-600 px-4 py-2 rounded-xl text-xs font-black uppercase tracking-widest';
+        }
+
+        // ✅ IMAGE UPDATE (SAFE)
+        if (data.img && data.img.trim() !== "") {
+            mainImg.style.opacity = '0';
+            setTimeout(() => {
+                mainImg.src = data.img.trim();
+                mainImg.style.opacity = '1';
+            }, 100);
+        }
+
+        // ✅ ATTRIBUTES UPDATE (SAFE)
+        try {
+            const attrs = JSON.parse(data.attributes || '[]');
+            attrContainer.innerHTML = attrs.map(a => `
+                <div class="flex justify-between items-center py-2 border-b border-slate-50">
+                    <span class="text-xs font-medium text-slate-400">${a.n}</span>
+                    <span class="text-xs font-black text-slate-800">${a.v}</span>
+                </div>
+            `).join('');
+        } catch (err) {
+            console.error("JSON ERROR:", err);
+            attrContainer.innerHTML = '<p class="text-xs text-slate-400">No attributes</p>';
+        }
+
+        // ✅ THUMB FILTER
+        let firstThumb = null;
+        thumbs.forEach(t => {
+            if (t.dataset.variant == data.variantId) {
+                t.classList.remove('hidden');
+                if (!firstThumb) firstThumb = t;
+            } else {
+                t.classList.add('hidden');
+            }
+        });
+
+        // highlight thumb
+        thumbs.forEach(t => t.classList.remove('border-brand-blue', 'ring-4', 'ring-brand-blue/10'));
+        if (firstThumb) {
+            firstThumb.classList.add('border-brand-blue', 'ring-4', 'ring-brand-blue/10');
+        }
+
+        // ✅ ACTIVE BUTTON UI
+        document.querySelectorAll('.variant-btn').forEach(b => {
+            b.classList.remove('border-brand-blue', 'bg-blue-50/50');
+            const p = b.querySelector('p');
+            if (p) {
+                p.classList.remove('text-brand-blue');
+                p.classList.add('text-slate-700');
+            }
+        });
+
+        btn.classList.add('border-brand-blue', 'bg-blue-50/50');
+        const activeP = btn.querySelector('p');
+        if (activeP) {
+            activeP.classList.remove('text-slate-700');
+            activeP.classList.add('text-brand-blue');
+        }
+    });
+
+    // ✅ THUMB CLICK
+    thumbs.forEach(thumb => {
+        thumb.addEventListener('click', function () {
+            mainImg.src = this.dataset.imgUrl;
+        });
+    });
+
+});
+</script>
+{% endblock %}

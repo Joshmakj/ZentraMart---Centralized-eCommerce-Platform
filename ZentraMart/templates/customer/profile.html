@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta content="width=device-width, initial-scale=1.0" name="viewport" />
+    <title>Account Dashboard | BuyNext</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap"
+        rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/icon?family=Material+Icons+Outlined" rel="stylesheet" />
+    <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        "brand-bg": "#FAF9EE",
+                        "brand-primary": "#556B2F",
+                        "brand-accent": "#DCCFC0",
+                        "brand-muted": "#EEEEEE",
+                        "text-main": "#1A1C19",
+                        "brandBlue": "#2874F0",
+                        "brandOrange": "#F97316",
+                    },
+                    fontFamily: { "display": ["Plus Jakarta Sans", "sans-serif"] }
+                }
+            }
+        }
+    </script>
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(85, 107, 47, 0.05);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+
+        /* Smooth scroll for anchor links */
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+
+<body class="bg-brand-bg font-display text-text-main antialiased min-h-screen">
+
+    <nav class="h-20 flex items-center bg-white/30 backdrop-blur-md sticky top-0 z-50 px-6">
+        <div class="container mx-auto flex justify-between items-center">
+            <a class="flex items-center gap-3 flex-shrink-0" href="/">
+                <div class="w-10 h-10 rounded-xl bg-white shadow-md flex items-center justify-center">
+                    <span class="material-icons-outlined text-brand-primary text-xl">shopping_bag</span>
+                </div>
+                <span class="text-2xl font-extrabold tracking-tight hidden sm:block">
+                    <span class="text-blue-600">Buy</span><span class="text-orange-500">Next</span>
+                </span>
+            </a>
+
+            <div class="flex items-center gap-4">
+                <a href="{% url 'home' %}"
+                    class="flex items-center gap-2 bg-brand-primary text-white px-5 py-2.5 rounded-xl shadow-lg hover:scale-105 transition-all font-bold text-xs uppercase tracking-widest">
+                    <span class="material-icons-outlined text-sm">home</span>
+                    <span class="hidden sm:inline">Back to Home</span>
+                </a>
+            </div>
+        </div>
+    </nav>
+    {% if messages %}
+    <div id="message-container" class="fixed top-6 right-6 z-[100] space-y-3">
+        {% for message in messages %}
+        <div class="message-toast flex items-center gap-3 px-6 py-4 rounded-2xl shadow-xl text-sm font-bold text-white
+        {% if message.tags == 'success' %} bg-green-500
+        {% elif message.tags == 'error' %} bg-red-500
+        {% elif message.tags == 'warning' %} bg-yellow-500
+        {% else %} bg-blue-500
+        {% endif %}">
+
+            <span class="material-icons-outlined text-base">
+                {% if message.tags == 'success' %}check_circle
+                {% elif message.tags == 'error' %}error
+                {% elif message.tags == 'warning' %}warning
+                {% else %}info
+                {% endif %}
+            </span>
+
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <main class="container mx-auto px-4 lg:px-6 py-6 lg:py-10">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10">
+
+            <aside class="lg:col-span-3 space-y-6">
+                <div class="flex lg:flex-col items-center lg:items-start gap-4 lg:gap-0 lg:px-4">
+                    <div class="relative inline-block lg:mb-6">
+                        <div
+                            class="w-20 h-20 lg:w-32 lg:h-32 rounded-[1.5rem] lg:rounded-[2.5rem] overflow-hidden bg-brand-accent shadow-xl border-4 border-white">
+                            <img id="userAvatar"
+                                src="{% if user.profile_image %}{{ user.profile_image.url }}{% else %}https://images.unsplash.com/photo-1535713875002-d1d0cf377fde?auto=format&fit=crop&q=80&w=300{% endif %}"
+                                class="w-full h-full object-cover" alt="User Avatar">
+                        </div>
+                        <label for="photo-upload"
+                            class="absolute -bottom-1 -right-1 lg:-bottom-2 lg:-right-2 w-8 h-8 lg:w-10 lg:h-10 bg-brand-primary text-white rounded-xl lg:rounded-2xl flex items-center justify-center cursor-pointer hover:scale-110 transition-transform shadow-lg">
+                            <span class="material-icons-outlined text-xs lg:text-sm">photo_camera</span>
+                            <input type="file" id="photo-upload" name="profile_image" class="hidden" accept="image/*"
+                                form="editForm" onchange="previewImage(event)"> </label>
+                    </div>
+
+                    <div class="space-y-0.5 lg:space-y-1">
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl lg:text-2xl font-extrabold tracking-tight">
+                                <span>{{user.first_name}}</span>
+                                <span class="ml-2">{{user.last_name}}</span>
+                            </h1>
+                            <span class="material-icons-outlined text-blue-500 text-sm">verified</span>
+                        </div>
+                        <p class="text-xs lg:text-sm font-medium text-brand-primary/60">{{user.email}}</p>
+                        <span
+                            class="inline-block lg:mt-3 px-3 py-1 bg-brand-primary/10 text-brand-primary text-[9px] font-bold uppercase tracking-widest rounded-full">Customer</span>
+                    </div>
+                </div>
+
+                <div class="lg:block">
+                    <nav
+                        class="flex lg:flex-col gap-2 overflow-x-auto no-scrollbar pb-2 lg:pb-0 lg:glass-card lg:rounded-[2.5rem] lg:p-3">
+                        <button
+                            class="flex-shrink-0 lg:w-full flex items-center gap-3 p-3 lg:p-4 bg-white text-brand-primary rounded-2xl lg:rounded-[1.5rem] font-bold text-sm shadow-sm">
+                            <span class="material-icons-outlined">person</span> <span
+                                class="whitespace-nowrap">Profile</span>
+                        </button>
+
+                        <div class="hidden lg:contents">
+                            <a href="{% url 'my_orders' %}">
+                                <button
+                                    class="w-full flex items-center justify-between p-4 hover:bg-white/50 rounded-[1.5rem] font-bold text-sm text-gray-500 group">
+                                    <div class="flex items-center gap-4">
+                                        <span class="material-icons-outlined">shopping_bag</span> My Orders
+                                    </div>
+                                </button>
+                            </a>
+                            <a href="{% url 'view_wishlist' %}">
+                                <button
+                                    class="w-full flex items-center justify-between p-4 hover:bg-white/50 rounded-[1.5rem] font-bold text-sm text-gray-500 group">
+                                    <div class="flex items-center gap-4">
+                                        <span class="material-icons-outlined">favorite_border</span> My Wishlist
+                                    </div>
+                                    <span
+                                        class="text-[10px] bg-brandBlue text-white px-2 py-0.5 rounded-full {% if wishlist_count == 0 %}hidden{% endif %}">
+                                        {{ wishlist_count }}
+                                    </span>
+                                </button>
+                            </a>
+                            <a href="{% url 'view_cart' %}">
+                                <button
+                                    class="w-full flex items-center justify-between p-4 hover:bg-white/50 rounded-[1.5rem] font-bold text-sm text-gray-500 group">
+                                    <div class="flex items-center gap-4">
+                                        <span class="material-icons-outlined">shopping_cart</span> Cart
+                                    </div>
+                                    <span
+                                        class="text-[10px] bg-brandBlue text-white px-2 py-0.5 rounded-full {% if cart_count == 0 %}hidden{% endif %}">
+                                        {{ cart_count }}
+                                    </span>
+                                </button>
+                            </a>
+                            <a href="{% url 'my_reviews' %}">
+                                <button
+                                    class="w-full flex items-center justify-between p-4 hover:bg-white/50 rounded-[1.5rem] font-bold text-sm text-gray-500 group">
+                                    <div class="flex items-center gap-4">
+                                        <span class="material-icons-outlined">confirmation_number</span> My reviews
+                                    </div>
+                                </button>
+                            </a>
+                            <div class="h-px bg-brand-primary/5 my-2 mx-4"></div>
+                            <a href="/logout"
+                                class="w-full flex items-center gap-4 p-4 text-red-500 hover:bg-red-50 rounded-[1.5rem] font-bold text-sm transition-colors">
+                                <span class="material-icons-outlined">logout</span> Sign Out
+                            </a>
+                        </div>
+                    </nav>
+                </div>
+
+                <div
+                    class="hidden lg:block bg-brand-primary rounded-[2.5rem] p-8 text-white relative overflow-hidden group">
+                    <div class="relative z-10">
+                        <h3 class="font-extrabold text-lg leading-tight mb-2">Want to sell?</h3>
+                        <p class="text-xs opacity-70 mb-6">Join our marketplace today.</p>
+                        <a href="{% url 'user_seller' %}"
+                            class="w-full flex items-center justify-center bg-white text-brand-primary py-3 rounded-xl font-bold text-[10px] uppercase tracking-widest hover:scale-105 transition-transform">
+                            Apply Now
+                        </a>
+                    </div>
+                    <span
+                        class="material-symbols-outlined absolute -right-6 -bottom-6 text-9xl opacity-10 rotate-12">storefront</span>
+                </div>
+            </aside>
+
+            <div class="lg:col-span-9 space-y-8">
+                <section
+                    class="glass-card rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-12 border border-white/50 shadow-sm">
+                    <div class="mb-10">
+                        <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight">Account Identity</h2>
+                        <p class="text-xs lg:text-sm text-gray-500 mt-1">Update your personal details and profile photo.
+                        </p>
+                    </div>
+
+                    <form method="POST" id="editForm" enctype="multipart/form-data" class="space-y-6 lg:space-y-8">
+                        {% csrf_token %}
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                            <div class="space-y-2">
+                                <label
+                                    class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">First
+                                    Name</label>
+                                <input type="text" name="firstname" value="{{user.first_name}}"
+                                    class="w-full bg-brand-bg/50 rounded-xl px-6 py-4 text-sm font-semibold focus:ring-2 focus:ring-brandBlue/20">
+                            </div>
+                            <div class="space-y-2">
+                                <label
+                                    class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Last
+                                    Name</label>
+                                <input type="text" name="lastname" value="{{user.last_name}}"
+                                    class="w-full bg-brand-bg/50 rounded-xl px-6 py-4 text-sm font-semibold focus:ring-2 focus:ring-brandBlue/20">
+                            </div>
+                            <div class="space-y-2 md:col-span-2">
+                                <label
+                                    class="text-[10px] font-black uppercase tracking-[0.2em] text-brand-primary/40 ml-1">
+                                    Email Address
+                                </label>
+
+                                <div class="flex gap-3 items-center">
+                                    <input type="email" name="email" value="{{ user.email }}" id="emailInput" disabled
+                                        class="flex-1 bg-gray-50 border border-gray-100 rounded-2xl px-6 py-4 text-sm font-semibold text-gray-700 focus:ring-2 focus:ring-brandBlue/10 transition-all disabled:opacity-70">
+
+                                    <div class="flex gap-2 shrink-0">
+                                        {% if user.is_email_verified %}
+                                        <span
+                                            class="inline-flex items-center gap-1.5 bg-green-50 text-green-600 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider border border-green-100">
+                                            <span class="material-icons-outlined text-sm">verified</span>
+                                            Verified
+                                        </span>
+                                        {% else %}
+                                        <a href="{% url 'email_verification' %}"
+                                            class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-lg shadow-amber-200 transition-all active:scale-95">
+                                            Verify
+                                        </a>
+                                        {% endif %}
+
+                                        <button type="button" onclick="enableEdit('email')"
+                                            class="bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm">
+                                            Change
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 md:col-span-2 mt-6">
+                                <label
+                                    class="text-[10px] font-black uppercase tracking-[0.2em] text-brand-primary/40 ml-1">
+                                    Phone Number
+                                </label>
+
+                                <div class="flex gap-3 items-center">
+                                    <input type="text" name="phone_number" value="{{ user.phone_number }}"
+                                        id="phoneInput" disabled
+                                        class="flex-1 bg-gray-50 border border-gray-100 rounded-2xl px-6 py-4 text-sm font-semibold text-gray-700 focus:ring-2 focus:ring-brandBlue/10 transition-all disabled:opacity-70">
+
+                                    <div class="flex gap-2 shrink-0">
+                                        {% if user.is_phone_verified %}
+                                        <span
+                                            class="inline-flex items-center gap-1.5 bg-green-50 text-green-600 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider border border-green-100">
+                                            <span class="material-icons-outlined text-sm">verified</span>
+                                            Verified
+                                        </span>
+                                        {% else %}
+                                        <a href="{% url 'phone_verification' %}"
+                                            class="bg-amber-500 hover:bg-amber-600 text-white px-5 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider shadow-lg shadow-amber-200 transition-all active:scale-95">
+                                            Verify
+                                        </a>
+                                        {% endif %}
+
+                                        <button type="button" onclick="enableEdit('phone')"
+                                            class="bg-white border border-gray-200 text-gray-600 hover:bg-gray-50 px-4 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider transition-all active:scale-95 shadow-sm">
+                                            Change
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pt-4">
+                            <button type="submit"
+                                class="bg-brandBlue text-white px-12 py-4 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-blue-700 transition-colors">
+                                Save Changes
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <section id="addresses"
+                    class="glass-card rounded-[2rem] lg:rounded-[3rem] p-6 lg:p-12 border border-white/50 shadow-sm scroll-mt-24">
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-10">
+                        <div>
+                            <h2 class="text-2xl lg:text-3xl font-extrabold tracking-tight">Saved Addresses</h2>
+                            <p class="text-xs lg:text-sm text-gray-500 mt-1">Manage your delivery locations for faster
+                                checkout.</p>
+                        </div>
+                        <button onclick="openAddressModal()"
+                            class="flex items-center gap-2 bg-brand-primary text-white px-6 py-3 rounded-xl shadow-lg hover:scale-105 transition-all font-bold text-xs uppercase tracking-widest">
+                            <span class="material-icons-outlined text-sm">add_location</span>
+                            Add New Address
+                        </button>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        {% for address in addresses %}
+                        <div
+                            class="relative group p-6 rounded-[2rem] transition-all duration-300 {% if address.is_default %} bg-brand-primary/5 border-2 border-brand-primary/20 {% else %} bg-white border border-gray-100 hover:shadow-xl {% endif %}">
+
+                            {% if address.is_default %}
+                            <div
+                                class="absolute top-4 right-4 flex items-center gap-1 bg-brand-primary text-white px-3 py-1 rounded-full text-[9px] font-bold uppercase tracking-tighter">
+                                <span class="material-icons-outlined text-[10px]">check_circle</span> Default
+                            </div>
+                            {% endif %}
+
+                            <div class="mb-4">
+                                <span
+                                    class="inline-block px-2 py-0.5 bg-gray-100 text-gray-500 text-[10px] font-bold uppercase rounded-md mb-2">
+                                    {{ address.address_type }}
+                                </span>
+                                <h4 class="font-bold text-lg text-text-main">{{ address.full_name }}</h4>
+                                <p class="text-sm font-medium text-brand-primary/70 mb-3">{{ address.phone_number }}</p>
+                            </div>
+
+                            <div class="text-sm text-gray-600 leading-relaxed space-y-0.5">
+                                <p>{{ address.house_info }}</p>
+                                <p>{{ address.locality }}</p>
+                                <p>{{ address.city }}, {{ address.state }} - {{ address.pincode }}</p>
+                                <p class="uppercase font-semibold text-[11px] tracking-wider">{{ address.country }}</p>
+                                {% if address.landmark %}
+                                <p class="text-xs text-gray-400 mt-2 italic">Landmark: {{ address.landmark }}</p>
+                                {% endif %}
+                            </div>
+
+                            <div class="mt-8 pt-6 border-t border-dashed border-gray-200 flex flex-wrap gap-3">
+                                <button onclick="editAddress(this)" data-id="{{ address.id }}"
+                                    data-fullname="{{ address.full_name }}" data-phone="{{ address.phone_number }}"
+                                    data-pincode="{{ address.pincode }}" data-locality="{{ address.locality }}"
+                                    data-house="{{ address.house_info }}" data-city="{{ address.city }}"
+                                    data-state="{{ address.state }}" data-country="{{ address.country }}"
+                                    data-landmark="{{ address.landmark }}" data-type="{{ address.address_type }}"
+                                    data-default="{{ address.is_default }}"
+                                    class="flex items-center gap-1 text-[11px] font-bold uppercase text-brandBlue hover:underline">
+
+                                    <span class="material-icons-outlined text-sm">edit</span> Edit
+                                </button>
+                                <a href="{% url 'delete_address' address.id %}"
+                                    class="flex items-center gap-1 text-[11px] font-bold uppercase text-red-500 hover:underline">
+                                    <span class="material-icons-outlined text-sm">delete</span> Delete
+                                </a>
+                                {% if not address.is_default %}
+                                <a href="{% url 'set_default' address.id %}"
+                                    class="ml-auto flex items-center gap-1 text-[11px] font-bold uppercase text-brand-primary hover:underline">
+                                    Set as Default
+                                </a>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% empty %}
+                        <div
+                            class="md:col-span-2 py-12 text-center bg-white/50 rounded-[2rem] border border-dashed border-gray-300">
+                            <span class="material-icons-outlined text-4xl text-gray-300 mb-2">location_off</span>
+                            <p class="text-gray-500 font-medium">No saved addresses yet.</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <div id="addressModal"
+        class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
+        <div
+            class="bg-brand-bg w-full max-w-2xl rounded-[2.5rem] shadow-2xl overflow-hidden animate-in zoom-in-95 duration-200">
+            <div class="px-8 py-6 bg-white border-b border-gray-100 flex justify-between items-center">
+                <h3 id="modalTitle" class="text-xl font-extrabold tracking-tight">Add New Address</h3>
+                <button onclick="closeAddressModal()"
+                    class="w-10 h-10 flex items-center justify-center bg-brand-bg rounded-xl hover:rotate-90 transition-transform">
+                    <span class="material-icons-outlined text-gray-400">close</span>
+                </button>
+            </div>
+
+            <form action="{% url 'save_address' %}" method="POST" class="p-8">
+                {% csrf_token %}
+                <input type="hidden" name="address_id" id="address_id">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Full
+                            Name</label>
+                        <input type="text" name="full_name" id="modal_full_name"
+                            value="{{ user.first_name }} {{ user.last_name }}" required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100 focus:ring-2 focus:ring-brandBlue/20">
+                    </div>
+                    <div class="space-y-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Phone
+                            Number</label>
+                        <input type="text" name="phone_number" id="modal_phone_number" value="{{ user.phone_number }}"
+                            required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100 focus:ring-2 focus:ring-brandBlue/20">
+                    </div>
+                    <div class="space-y-1">
+                        <label
+                            class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Pincode</label>
+                        <input type="text" name="pincode" id="modal_pincode" required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100">
+                    </div>
+                    <div class="space-y-1">
+                        <label
+                            class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Locality</label>
+                        <input type="text" name="locality" id="modal_locality" required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100">
+                    </div>
+                    <div class="md:col-span-2 space-y-1">
+                        <label class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">House
+                            No. / Building Name</label>
+                        <textarea name="house_info" id="modal_house_info" rows="2"
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100"></textarea>
+                    </div>
+                    <div class="space-y-1">
+                        <label
+                            class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">City</label>
+                        <input type="text" name="city" id="modal_city" required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100">
+                    </div>
+                    <div class="space-y-1">
+                        <label
+                            class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">State</label>
+                        <input type="text" name="state" id="modal_state" required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100">
+                    </div>
+                    <div class="space-y-1">
+                        <label
+                            class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Country</label>
+                        <input type="text" name="country" id="modal_country" value="India" required
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100">
+                    </div>
+                    <div class="space-y-1">
+                        <label
+                            class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50 ml-1">Landmark
+                            (Optional)</label>
+                        <input type="text" name="landmark" id="modal_landmark"
+                            class="w-full bg-white rounded-xl px-5 py-3 text-sm font-semibold border-gray-100">
+                    </div>
+                    <div class="md:col-span-2 flex flex-wrap gap-4 items-center justify-between mt-2">
+                        <div class="flex items-center gap-3">
+                            <span class="text-[10px] font-black uppercase tracking-widest text-brand-primary/50">Address
+                                Type:</span>
+                            <div class="flex gap-2">
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="address_type" value="Home" checked class="hidden peer">
+                                    <span
+                                        class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-xs font-bold peer-checked:bg-brand-primary peer-checked:text-white transition-all">Home</span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="address_type" value="Work" class="hidden peer">
+                                    <span
+                                        class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-xs font-bold peer-checked:bg-brand-primary peer-checked:text-white transition-all">Work</span>
+                                </label>
+                                <label class="cursor-pointer">
+                                    <input type="radio" name="address_type" value="Other" class="hidden peer">
+                                    <span
+                                        class="px-4 py-2 rounded-lg bg-white border border-gray-200 text-xs font-bold peer-checked:bg-brand-primary peer-checked:text-white transition-all">Other</span>
+                                </label>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <input type="checkbox" name="is_default" id="modal_is_default"
+                                class="rounded text-brandBlue focus:ring-brandBlue">
+                            <label for="modal_is_default" class="text-xs font-bold text-gray-500">Set as Default</label>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mt-10 flex gap-3">
+                    <button type="submit"
+                        class="flex-1 bg-brandBlue text-white py-4 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-blue-700 shadow-lg shadow-blue-200 transition-all">
+                        Save Address
+                    </button>
+                    <button type="button" onclick="closeAddressModal()"
+                        class="px-8 bg-gray-100 text-gray-500 py-4 rounded-2xl font-bold text-xs uppercase tracking-widest hover:bg-gray-200 transition-all">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <div id="mobileMenu" class="fixed inset-0 z-[60] bg-black/40 backdrop-blur-sm hidden items-end transition-opacity">
+        <div class="w-full bg-white rounded-t-[2.5rem] p-6 space-y-4 animate-in slide-in-from-bottom duration-300">
+            <div class="flex justify-between items-center mb-2">
+                <h3 class="font-extrabold text-lg">More Options</h3>
+                <button onclick="toggleMobileMenu()" class="p-2 bg-brand-bg rounded-full"><span
+                        class="material-icons-outlined">close</span></button>
+            </div>
+            <div class="grid grid-cols-1 gap-2">
+                <a href="{% url 'view_cart' %}"
+                    class="w-full flex items-center justify-between p-4 bg-brand-bg rounded-2xl font-bold text-sm">
+                    <div class="flex items-center gap-4"><span class="material-icons-outlined">shopping_cart</span> Cart
+                    </div>
+                    <span class="bg-brandBlue text-white px-2 py-0.5 rounded-full text-[10px]">{{ cart_count }}</span>
+                </a>
+                <a href="#addresses" onclick="toggleMobileMenu()"
+                    class="w-full flex items-center gap-4 p-4 bg-brand-bg rounded-2xl font-bold text-sm">
+                    <span class="material-icons-outlined">location_on</span> Addresses
+                </a>
+                <a href="{% url 'user_seller' %}"
+                    class="w-full flex items-center gap-4 p-4 bg-brandBlue text-white rounded-2xl font-bold text-sm">
+                    <span class="material-icons-outlined">storefront</span> Become a Seller
+                </a>
+                <div class="h-px bg-gray-100 my-2"></div>
+                <a href="{% url 'logout' %}" class="w-full flex items-center gap-4 p-4 text-red-500 font-bold text-sm">
+                    <span class="material-icons-outlined">logout</span> Sign Out
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function enableEdit(type) {
+            if (type === "email") {
+                document.getElementById("emailInput").removeAttribute("disabled");
+                document.getElementById("emailInput").focus();
+            }
+
+            if (type === "phone") {
+                document.getElementById("phoneInput").removeAttribute("disabled");
+                document.getElementById("phoneInput").focus();
+            }
+        }
+        document.getElementById("modal_pincode").addEventListener("keyup", function () {
+
+            const pincode = this.value;
+
+            if (pincode.length === 6) {
+
+                fetch(`https://api.postalpincode.in/pincode/${pincode}`)
+                    .then(response => response.json())
+                    .then(data => {
+
+                        if (data[0].Status === "Success") {
+
+                            const postOffice = data[0].PostOffice[0];
+
+                            document.getElementById("modal_city").value = postOffice.District;
+                            document.getElementById("modal_state").value = postOffice.State;
+                            document.getElementById("modal_locality").value = postOffice.Name;
+
+                        } else {
+                            alert("Invalid Pincode");
+                        }
+
+                    })
+                    .catch(error => {
+                        console.log("Error fetching pincode data", error);
+                    });
+
+            }
+
+        });
+        // Modal Logic
+        function openAddressModal() {
+            document.getElementById('modalTitle').innerText = "Add New Address";
+            document.getElementById('address_id').value = "";
+            document.getElementById('addressModal').classList.remove('hidden');
+            document.getElementById('addressModal').classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeAddressModal() {
+            document.getElementById('addressModal').classList.add('hidden');
+            document.getElementById('addressModal').classList.remove('flex');
+            document.body.style.overflow = 'auto';
+        }
+
+        function editAddress(btn) {
+
+            openAddressModal();
+
+            document.getElementById('modalTitle').innerText = "Edit Address";
+
+            document.getElementById('address_id').value = btn.dataset.id;
+
+            document.getElementById('modal_full_name').value = btn.dataset.fullname;
+            document.getElementById('modal_phone_number').value = btn.dataset.phone;
+            document.getElementById('modal_pincode').value = btn.dataset.pincode;
+            document.getElementById('modal_locality').value = btn.dataset.locality;
+            document.getElementById('modal_house_info').value = btn.dataset.house;
+            document.getElementById('modal_city').value = btn.dataset.city;
+            document.getElementById('modal_state').value = btn.dataset.state;
+            document.getElementById('modal_country').value = btn.dataset.country;
+            document.getElementById('modal_landmark').value = btn.dataset.landmark;
+
+            // address type
+            document.querySelectorAll("input[name='address_type']").forEach(radio => {
+                radio.checked = radio.value === btn.dataset.type;
+            });
+
+            // default checkbox
+            document.getElementById("modal_is_default").checked = btn.dataset.default === "True";
+
+        }
+
+        // Image Preview
+        function previewImage(event) {
+            const reader = new FileReader();
+            reader.onload = function () {
+                document.getElementById('userAvatar').src = reader.result;
+            };
+            reader.readAsDataURL(event.target.files[0]);
+        }
+
+        // Mobile Menu
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            if (menu.classList.contains('hidden')) {
+                menu.classList.remove('hidden');
+                menu.classList.add('flex');
+            } else {
+                menu.classList.add('hidden');
+                menu.classList.remove('flex');
+            }
+        }
+
+        // Outside click to close
+        window.onclick = function (event) {
+            const modal = document.getElementById('addressModal');
+            const menu = document.getElementById('mobileMenu');
+            if (event.target == modal) { closeAddressModal(); }
+            if (event.target == menu) { toggleMobileMenu(); }
+        }
+        setTimeout(function () {
+
+            const messages = document.querySelectorAll(".message-toast");
+
+            messages.forEach(msg => {
+                msg.style.transition = "opacity 0.5s ease";
+                msg.style.opacity = "0";
+
+                setTimeout(() => {
+                    msg.remove();
+                }, 500);
+
+            });
+
+        }, 4000);
+    </script>
+
+</body>
+
+</html>
